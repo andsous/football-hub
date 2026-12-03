@@ -35,6 +35,7 @@ class TeamController extends Controller
         return $this->payload(
             MatchResource::collection($this->classifier->fixtures($snapshot->data)),
             $snapshot,
+            $team,
         );
     }
 
@@ -46,6 +47,7 @@ class TeamController extends Controller
         return $this->payload(
             MatchResource::collection($this->classifier->results($snapshot->data)),
             $snapshot,
+            $team,
         );
     }
 
@@ -61,8 +63,14 @@ class TeamController extends Controller
         return $team;
     }
 
-    private function payload(mixed $resource, FootballSnapshot $snapshot): JsonResponse
+    private function payload(mixed $resource, FootballSnapshot $snapshot, ?Team $team = null): JsonResponse
     {
-        return $resource->additional(['meta' => $snapshot->meta()])->response();
+        $meta = $snapshot->meta();
+
+        if ($team !== null) {
+            $meta['team'] = (new TeamResource($team))->resolve();
+        }
+
+        return $resource->additional(['meta' => $meta])->response();
     }
 }

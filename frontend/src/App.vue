@@ -7,19 +7,18 @@ import MatchPeriodFilters from '@/components/football/MatchPeriodFilters.vue'
 import MatchTabs from '@/components/football/MatchTabs.vue'
 import NextMatchHighlight from '@/components/football/NextMatchHighlight.vue'
 import TeamSearch from '@/components/football/TeamSearch.vue'
+import MatchVenueFilters from '@/components/football/MatchVenueFilters.vue'
 import AppSidebar from '@/components/layout/AppSidebar.vue'
 import AppTopbar from '@/components/layout/AppTopbar.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
 import MatchSkeleton from '@/components/ui/MatchSkeleton.vue'
 import { useFootballHub } from '@/composables/useFootballHub'
+import { useHubNavigation } from '@/composables/useHubNavigation'
 import { useSidebarPreference } from '@/composables/useSidebarPreference'
-import {
-  formatSyncedAt,
-  formatWindowDate,
-  matchInPeriod,
-  type PeriodFilter,
-} from '@/utils/datetime'
+import { hubRouteFromUi, type HubRoute, type VenueFilter } from '@/navigation/hubRoute'
+import { matchPassesFilters } from '@/utils/matchFilters'
+import { formatSyncedAt, formatWindowDate, type PeriodFilter } from '@/utils/datetime'
 import type { MatchTab } from '@/types/football'
 
 const {
@@ -30,6 +29,7 @@ const {
   selection,
   lastChampionship,
   selectedChampionshipId,
+  selectedTeamId,
   tab,
   matches,
   matchesMeta,
@@ -44,7 +44,9 @@ const {
   loadMatches,
   selectChampionship,
   selectTeam,
+  selectTeamById,
   selectMatchSide,
+  clearSelection,
   returnToChampionships,
   setTab,
   searchTeams,
@@ -53,6 +55,9 @@ const {
 const { expanded: sidebarExpanded, toggle: toggleSidebar } = useSidebarPreference()
 const menuOpen = ref(false)
 const periodFilter = ref<PeriodFilter>('all')
+const venueFilter = ref<VenueFilter>('all')
+const contextError = ref<string | null>(null)
+const applyingRoute = ref(false)
 
 const sidebarSelectedId = computed(
   () => selectedChampionshipId.value ?? lastChampionship.value?.id ?? null,
@@ -60,12 +65,19 @@ const sidebarSelectedId = computed(
 
 const filteredMatches = computed(() =>
   matches.value.filter((match) =>
-    matchInPeriod(
-      match.scheduled_at,
-      periodFilter.value,
-      tab.value === 'fixtures' ? 'future' : 'past',
-    ),
+    matchPassesFilters(match, {
+      period: periodFilter.value,
+      direction: tab.value === 'fixtures' ? 'future' : 'past',
+      venue: selection.value?.kind === 'team' ? venueFilter.value : 'all',
+      teamId: selectedTeamId.value,
+    }),
   ),
+)
+
+const filtersActive = computed(
+  () =>
+    periodFilter.value !== 'all' ||
+    (selection.value?.kind === 'team' && venueFilter.value !== 'all'),
 )
 
 const featuredMatch = computed(() => {
@@ -101,7 +113,7 @@ const contextSummary = computed(() => {
     return tab.value === 'fixtures' ? 'Nenhuma partida programada' : 'Nenhum resultado disponível'
   }
 
-  if (periodFilter.value !== 'all' && visible !== total) {
+  if (filtersActive.value && visible !== total) {
     return `Exibindo ${visible} de ${total} ${collectionNoun.value}`
   }
 
@@ -118,7 +130,7 @@ const windowLabel = computed(() => {
 
 const emptyTitle = computed(() => {
   if (matches.value.length > 0 && filteredMatches.value.length === 0) {
-    return 'Nenhuma partida neste período'
+    return 'Nenhuma partida com estes filtros'
   }
 
   return tab.value === 'fixtures' ? 'Nenhuma partida programada' : 'Nenhum resultado recente'
@@ -126,7 +138,7 @@ const emptyTitle = computed(() => {
 
 const emptyDescription = computed(() => {
   if (matches.value.length > 0 && filteredMatches.value.length === 0) {
-    return 'Há partidas nesta coleção, mas nenhuma corresponde ao filtro local selecionado.'
+    return 'Há partidas nesta coleção, mas nenhuma corresponde aos filtros locais selecionados.'
   }
 
   if (tab.value === 'fixtures') {
@@ -138,7 +150,7 @@ const emptyDescription = computed(() => {
 
 const emptyAction = computed(() => {
   if (matches.value.length > 0 && filteredMatches.value.length === 0) {
-    return 'Limpar filtro'
+    return 'Limpar filtros'
   }
 
   return tab.value === 'fixtures' ? 'Consultar resultados recentes' : 'Consultar próximas partidas'
@@ -167,21 +179,126 @@ const showMatchList = computed(
   () => matchesState.value === 'success' && filteredMatches.value.length > 0,
 )
 
-watch([tab, selection], () => {
-  periodFilter.value = 'all'
+function currentRoute(): HubRoute {
+  return hubRouteFromUi(selection.value, tab.value, periodFilter.value, venueFilter.value)
+}
+
+function syncUrl(mode: 'push' | 'replace'): void {
+  navigation.write(currentRoute(), mode)
+}
+
+const navigation = useHubNavigation((route) => {
+  void applyRoute(route, 'none')
 })
 
+async function applyRoute(route: HubRoute, historyMode: 'none' | 'replace'): Promise<void> {
+  const previousView = tab.value
+  applyingRoute.value = true
+  tab.value = route.view
+  periodFilter.value = route.period
+  venueFilter.value = route.teamId !== null ? route.venue : 'all'
+
+  try {
+    if (route.teamId !== null) {
+      const sameTeam = selection.value?.kind === 'team' && selection.value.team.id === route.teamId
+      if (!sameTeam) {
+        await selectTeamById(route.teamId)
+      } else if (previousView !== route.view) {
+        await loadMatches()
+      }
+
+      if (matchesState.value === 'error') {
+        contextError.value =
+          matchesError.value ?? 'Este time não está no catálogo de competições suportadas.'
+        clearSelection()
+        const fallback = lastChampionship.value ?? championships.value[0]
+        if (fallback !== undefined) {
+          await selectChampionship(fallback)
+        }
+      } else {
+        contextError.value = null
+      }
+    } else if (route.championshipCode !== null) {
+      const found = championships.value.find(
+        (championship) => championship.code === route.championshipCode,
+      )
+      if (found === undefined) {
+        contextError.value = 'Campeonato não encontrado nas competições disponíveis.'
+        const fallback = championships.value[0]
+        if (fallback !== undefined) {
+          await selectChampionship(fallback)
+        } else {
+          clearSelection()
+        }
+      } else {
+        contextError.value = null
+        const same =
+          selection.value?.kind === 'championship' && selection.value.championship.id === found.id
+        if (same) {
+          if (previousView !== route.view) {
+            await loadMatches()
+          }
+        } else {
+          await selectChampionship(found)
+        }
+      }
+    } else {
+      contextError.value = null
+      const fallback = lastChampionship.value ?? championships.value[0]
+      if (fallback !== undefined) {
+        await selectChampionship(fallback)
+      } else {
+        clearSelection()
+      }
+    }
+
+    if (historyMode === 'replace') {
+      syncUrl('replace')
+    }
+  } finally {
+    applyingRoute.value = false
+  }
+}
+
 function onTabChange(value: MatchTab): void {
-  void setTab(value)
+  void (async () => {
+    await setTab(value)
+    if (!applyingRoute.value) {
+      syncUrl('push')
+    }
+  })()
 }
 
 function onEmptyAction(): void {
   if (matches.value.length > 0 && filteredMatches.value.length === 0) {
     periodFilter.value = 'all'
+    venueFilter.value = 'all'
+    if (!applyingRoute.value) {
+      syncUrl('push')
+    }
     return
   }
 
-  void setTab(tab.value === 'fixtures' ? 'results' : 'fixtures')
+  void (async () => {
+    await setTab(tab.value === 'fixtures' ? 'results' : 'fixtures')
+    if (!applyingRoute.value) {
+      syncUrl('push')
+    }
+  })()
+}
+
+function onPeriodChange(value: PeriodFilter): void {
+  periodFilter.value = value
+  if (!applyingRoute.value) {
+    syncUrl('push')
+  }
+}
+
+function onVenueChange(value: VenueFilter): void {
+  venueFilter.value = value
+  if (!applyingRoute.value) {
+    syncUrl('push')
+  }
 }
 
 const drawer = ref<HTMLDialogElement | null>(null)
@@ -209,17 +326,51 @@ watch(menuOpen, async (open) => {
 
 function onHome(): void {
   closeMenu()
-  void returnToChampionships()
+  void (async () => {
+    applyingRoute.value = true
+    periodFilter.value = 'all'
+    venueFilter.value = 'all'
+    await returnToChampionships()
+    contextError.value = null
+    applyingRoute.value = false
+    syncUrl('push')
+  })()
 }
 
 function onSelectChampionship(championship: Parameters<typeof selectChampionship>[0]): void {
   closeMenu()
-  void selectChampionship(championship)
+  void (async () => {
+    applyingRoute.value = true
+    periodFilter.value = 'all'
+    venueFilter.value = 'all'
+    await selectChampionship(championship)
+    contextError.value = null
+    applyingRoute.value = false
+    syncUrl('push')
+  })()
 }
 
 function onSelectTeam(team: Parameters<typeof selectTeam>[0]): void {
   closeMenu()
-  void selectTeam(team)
+  void (async () => {
+    applyingRoute.value = true
+    venueFilter.value = 'all'
+    await selectTeam(team)
+    contextError.value = null
+    applyingRoute.value = false
+    syncUrl('push')
+  })()
+}
+
+function onSelectMatchSide(side: Parameters<typeof selectMatchSide>[0]): void {
+  void (async () => {
+    applyingRoute.value = true
+    venueFilter.value = 'all'
+    await selectMatchSide(side)
+    contextError.value = null
+    applyingRoute.value = false
+    syncUrl('push')
+  })()
 }
 
 function onRefresh(): void {
@@ -227,7 +378,15 @@ function onRefresh(): void {
 }
 
 onMounted(() => {
-  void loadChampionships()
+  void (async () => {
+    const parsed = navigation.read()
+    if (parsed.dirty) {
+      navigation.write(parsed.route, 'replace')
+    }
+
+    await loadChampionships()
+    await applyRoute(parsed.route, 'replace')
+  })()
 })
 </script>
 
@@ -323,6 +482,7 @@ onMounted(() => {
             :message="championshipsError"
             @retry="loadChampionships"
           />
+          <ErrorState v-else-if="contextError" class="mt-5" :message="contextError" />
           <EmptyState
             v-else-if="championshipsState === 'empty'"
             class="mt-5"
@@ -344,7 +504,7 @@ onMounted(() => {
               :selection="selection"
               :synced-label="matchesSyncedLabel"
               :summary="contextSummary"
-              @back="returnToChampionships"
+              @back="onHome"
             />
 
             <div class="mt-5">
@@ -353,10 +513,22 @@ onMounted(() => {
 
             <div
               v-if="matchesState === 'success' || matchesState === 'empty'"
-              class="mt-4 flex flex-wrap items-center justify-between gap-3"
+              class="mt-4 flex flex-col gap-3"
             >
-              <MatchPeriodFilters v-model="periodFilter" :tab="tab" />
-              <p class="text-[13px] text-muted">{{ contextSummary }}</p>
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <MatchPeriodFilters
+                  :model-value="periodFilter"
+                  :tab="tab"
+                  :compact="selection.kind === 'team'"
+                  @update:model-value="onPeriodChange"
+                />
+                <p class="text-[13px] text-muted">{{ contextSummary }}</p>
+              </div>
+              <MatchVenueFilters
+                v-if="selection.kind === 'team'"
+                :model-value="venueFilter"
+                @update:model-value="onVenueChange"
+              />
             </div>
 
             <AvailabilityNotice
@@ -390,13 +562,13 @@ onMounted(() => {
                 <NextMatchHighlight
                   v-if="featuredMatch"
                   :match="featuredMatch"
-                  @select-team="selectMatchSide"
+                  @select-team="onSelectMatchSide"
                 />
                 <MatchList
                   v-if="listedMatches.length > 0"
                   :matches="listedMatches"
                   :tab="tab"
-                  @select-team="selectMatchSide"
+                  @select-team="onSelectMatchSide"
                 />
               </div>
             </div>

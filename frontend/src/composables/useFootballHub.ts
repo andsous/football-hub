@@ -75,10 +75,6 @@ export function useFootballHub() {
       championships.value = response.data
       championshipsMeta.value = response.meta
       championshipsState.value = response.data.length === 0 ? 'empty' : 'success'
-
-      if (response.data.length > 0 && selection.value === null) {
-        await selectChampionship(response.data[0])
-      }
     } catch (error) {
       if (isAbortError(error) || signal.aborted) {
         return
@@ -130,6 +126,14 @@ export function useFootballHub() {
       matches.value = response.data
       matchesMeta.value = response.meta
       matchesState.value = response.data.length === 0 ? 'empty' : 'success'
+
+      if (
+        current.kind === 'team' &&
+        response.meta.team !== undefined &&
+        response.meta.team !== null
+      ) {
+        selection.value = { kind: 'team', team: response.meta.team }
+      }
     } catch (error) {
       if (isAbortError(error) || signal.aborted) {
         return
@@ -161,6 +165,24 @@ export function useFootballHub() {
     searchState.value = 'idle'
     searchError.value = null
     await loadMatches()
+  }
+
+  async function selectTeamById(id: number): Promise<void> {
+    await selectTeam({
+      id,
+      name: '',
+      short_name: null,
+      crest_url: null,
+    })
+  }
+
+  function clearSelection(): void {
+    matchesController?.abort()
+    selection.value = null
+    matches.value = []
+    matchesMeta.value = null
+    matchesState.value = 'idle'
+    matchesError.value = null
   }
 
   async function selectMatchSide(side: MatchSide): Promise<void> {
@@ -259,7 +281,9 @@ export function useFootballHub() {
     loadMatches,
     selectChampionship,
     selectTeam,
+    selectTeamById,
     selectMatchSide,
+    clearSelection,
     returnToChampionships,
     setTab,
     searchTeams,

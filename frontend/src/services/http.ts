@@ -1,4 +1,4 @@
-import type { ApiResponse, ResponseMeta } from '@/types/football'
+import type { ApiResponse, ResponseMeta, Team } from '@/types/football'
 
 export class ApiError extends Error {
   readonly status: number
@@ -19,6 +19,16 @@ export function isAbortError(error: unknown): boolean {
 
 export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null
+}
+
+function isTeamMeta(value: unknown): value is Team {
+  return (
+    isRecord(value) &&
+    typeof value.id === 'number' &&
+    typeof value.name === 'string' &&
+    (value.short_name === null || typeof value.short_name === 'string') &&
+    (value.crest_url === null || typeof value.crest_url === 'string')
+  )
 }
 
 function isMeta(value: unknown): value is ResponseMeta {
@@ -101,6 +111,8 @@ export async function getJson(
     throw new ApiError(response.status, 'A resposta do servidor é inesperada.')
   }
 
+  const team = 'team' in payload.meta && isTeamMeta(payload.meta.team) ? payload.meta.team : null
+
   return {
     data: payload.data,
     meta: {
@@ -110,6 +122,7 @@ export async function getJson(
       window_from: payload.meta.window_from ?? null,
       window_to: payload.meta.window_to ?? null,
       complete: payload.meta.complete,
+      ...(team !== null ? { team } : {}),
     },
   }
 }

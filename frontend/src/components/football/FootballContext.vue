@@ -29,7 +29,9 @@ const emit = defineEmits<{
         </p>
         <h2 class="mt-1 text-[22px] leading-tight font-semibold text-pretty sm:text-[26px]">
           {{
-            selection.kind === 'championship' ? selection.championship.name : selection.team.name
+            selection.kind === 'championship'
+              ? selection.championship.name
+              : selection.team.name || 'Carregando time'
           }}
         </h2>
         <p class="mt-1 text-[13px] text-white/70">

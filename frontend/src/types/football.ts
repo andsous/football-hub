@@ -48,6 +48,7 @@ export type ResponseMeta = {
   window_from: string | null
   window_to: string | null
   complete: boolean
+  team?: Team | null
 }
 
 export type ApiResponse<T> = {

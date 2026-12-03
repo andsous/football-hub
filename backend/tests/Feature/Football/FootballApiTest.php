@@ -106,12 +106,15 @@ test('team fixtures and results use public ids from the catalog', function () {
 
     $this->getJson("/api/teams/{$id}/fixtures")
         ->assertOk()
-        ->assertJsonCount(0, 'data');
+        ->assertJsonCount(0, 'data')
+        ->assertJsonPath('meta.team.id', $id)
+        ->assertJsonPath('meta.team.name', 'Arsenal FC');
 
     $results = $this->getJson("/api/teams/{$id}/results")
         ->assertOk()
         ->assertJsonCount(1, 'data')
-        ->assertJsonPath('data.0.championship.code', 'PL');
+        ->assertJsonPath('data.0.championship.code', 'PL')
+        ->assertJsonPath('meta.team.id', $id);
 
     expect($results->json('data.0.home_team.id'))
         ->toBe((int) Team::query()->where('external_id', 64)->value('id'));

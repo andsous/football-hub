@@ -5,6 +5,7 @@ import type { PeriodFilter } from '@/utils/datetime'
 defineProps<{
   tab: MatchTab
   modelValue: PeriodFilter
+  compact?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -28,13 +29,23 @@ const resultFilters: { id: PeriodFilter; label: string }[] = [
   <div
     class="flex flex-wrap gap-2"
     role="group"
-    :aria-label="tab === 'fixtures' ? 'Filtro de próximas partidas' : 'Filtro de resultados'"
+    :aria-label="
+      tab === 'fixtures'
+        ? 'Filtro de período das próximas partidas'
+        : 'Filtro de período dos resultados'
+    "
   >
+    <span
+      v-if="compact"
+      class="self-center text-[11px] font-semibold tracking-[0.14em] text-muted uppercase"
+    >
+      Período
+    </span>
     <button
       v-for="item in tab === 'fixtures' ? fixtureFilters : resultFilters"
       :key="item.id"
       type="button"
-      class="min-h-9 rounded-xl px-3 text-[13px] font-semibold transition duration-200"
+      class="min-h-9 min-w-9 rounded-xl px-3 text-[13px] font-semibold transition duration-200"
       :class="
         modelValue === item.id
           ? 'bg-deep text-white'
@@ -43,7 +54,7 @@ const resultFilters: { id: PeriodFilter; label: string }[] = [
       :aria-pressed="modelValue === item.id"
       @click="emit('update:modelValue', item.id)"
     >
-      {{ item.label }}
+      {{ compact && item.id === 'week' ? '7 dias' : item.label }}
     </button>
   </div>
 </template>
