@@ -17,7 +17,7 @@ import { useFootballHub } from '@/composables/useFootballHub'
 import { useHubNavigation } from '@/composables/useHubNavigation'
 import { useSidebarPreference } from '@/composables/useSidebarPreference'
 import { hubRouteFromUi, type HubRoute, type VenueFilter } from '@/navigation/hubRoute'
-import { matchPassesFilters } from '@/utils/matchFilters'
+import { featuredFixture, listedWithoutFeatured, matchPassesFilters } from '@/utils/matchFilters'
 import { formatSyncedAt, formatWindowDate, type PeriodFilter } from '@/utils/datetime'
 import type { MatchTab } from '@/types/football'
 
@@ -80,22 +80,11 @@ const filtersActive = computed(
     (selection.value?.kind === 'team' && venueFilter.value !== 'all'),
 )
 
-const featuredMatch = computed(() => {
-  if (tab.value !== 'fixtures' || filteredMatches.value.length === 0) {
-    return null
-  }
+const featuredMatch = computed(() => featuredFixture(filteredMatches.value, tab.value))
 
-  return filteredMatches.value[0]
-})
-
-const listedMatches = computed(() => {
-  const featuredId = featuredMatch.value?.id
-  if (featuredId === undefined) {
-    return filteredMatches.value
-  }
-
-  return filteredMatches.value.filter((match) => match.id !== featuredId)
-})
+const listedMatches = computed(() =>
+  listedWithoutFeatured(filteredMatches.value, featuredMatch.value),
+)
 
 const collectionNoun = computed(() =>
   tab.value === 'fixtures' ? 'partidas programadas' : 'resultados disponíveis',

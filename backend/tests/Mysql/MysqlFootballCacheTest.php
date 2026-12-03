@@ -58,7 +58,9 @@ test('database cache expiration allows a new external call', function () {
     $service = app(FootballQueryService::class);
     $service->championships();
 
-    DB::connection('mysql_testing')->table('cache')->update(['expiration' => time() - 10]);
+    DB::connection('mysql_testing')->table('cache')->update([
+        'expiration' => Carbon::now()->timestamp - 10,
+    ]);
 
     $service->championships();
 

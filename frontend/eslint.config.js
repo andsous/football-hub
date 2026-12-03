@@ -6,7 +6,7 @@ import tseslint from 'typescript-eslint'
 
 export default tseslint.config(
   {
-    ignores: ['dist', 'node_modules'],
+    ignores: ['dist', 'node_modules', 'playwright-report', 'test-results', 'coverage'],
   },
   js.configs.recommended,
   ...tseslint.configs.recommended,
@@ -23,9 +23,18 @@ export default tseslint.config(
     },
   },
   {
+    files: ['**/*.ts', '**/*.vue'],
     languageOptions: {
       globals: {
         ...globals.browser,
+      },
+    },
+  },
+  {
+    files: ['vitest.config.ts', 'playwright.config.ts', 'vite.config.ts', 'eslint.config.js'],
+    languageOptions: {
+      globals: {
+        ...globals.node,
       },
     },
   },
