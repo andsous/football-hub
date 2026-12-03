@@ -1,0 +1,4 @@
+*
+!Dockerfile
+!docker-php.ini
+!entrypoint.sh
