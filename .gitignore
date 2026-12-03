@@ -21,11 +21,6 @@ auth.json
 # Logs
 *.log
 
-# Instrucoes de agentes de IA
-AGENTS.md
-CLAUDE.md
-GEMINI.md
-
 # IDEs
 .idea/
 .vscode/
