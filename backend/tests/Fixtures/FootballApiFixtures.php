@@ -46,6 +46,56 @@ final class FootballApiFixtures
     /**
      * @return array<string, mixed>
      */
+    public static function coverageCompetitions(bool $includeUnsupported = true): array
+    {
+        $payload = self::competitions(false);
+        $extra = [
+            [
+                'id' => 2014,
+                'name' => 'Primera Division',
+                'code' => 'PD',
+                'emblem' => 'https://crests.football-data.org/PD.png',
+                'area' => ['id' => 2224, 'name' => 'Spain', 'code' => 'ESP'],
+            ],
+            [
+                'id' => 2002,
+                'name' => 'Bundesliga',
+                'code' => 'BL1',
+                'emblem' => 'https://crests.football-data.org/BL1.png',
+                'area' => ['id' => 2088, 'name' => 'Germany', 'code' => 'DEU'],
+            ],
+            [
+                'id' => 2019,
+                'name' => 'Serie A',
+                'code' => 'SA',
+                'emblem' => 'https://crests.football-data.org/SA.png',
+                'area' => ['id' => 2114, 'name' => 'Italy', 'code' => 'ITA'],
+            ],
+        ];
+
+        /** @var list<array<string, mixed>> $competitions */
+        $competitions = array_merge($payload['competitions'], $extra);
+
+        if ($includeUnsupported) {
+            $competitions[] = [
+                'id' => 2001,
+                'name' => 'UEFA Champions League',
+                'code' => 'CL',
+                'emblem' => 'https://crests.football-data.org/CL.png',
+                'area' => ['id' => 2077, 'name' => 'Europe', 'code' => 'EUR'],
+            ];
+        }
+
+        return [
+            'count' => count($competitions),
+            'filters' => ['client' => 'test'],
+            'competitions' => $competitions,
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
     public static function plTeams(): array
     {
         return [
@@ -85,6 +135,84 @@ final class FootballApiFixtures
                     'tla' => 'PAL',
                     'crest' => 'https://crests.football-data.org/1767.png',
                     'venue' => 'Allianz Parque',
+                ],
+            ],
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function pdTeams(): array
+    {
+        return [
+            'count' => 1,
+            'filters' => ['season' => '2026'],
+            'competition' => [
+                'id' => 2014,
+                'name' => 'Primera Division',
+                'code' => 'PD',
+                'emblem' => 'https://crests.football-data.org/PD.png',
+            ],
+            'teams' => [
+                [
+                    'id' => 77,
+                    'name' => 'Athletic Club',
+                    'shortName' => 'Athletic',
+                    'tla' => 'ATH',
+                    'crest' => 'https://crests.football-data.org/77.png',
+                ],
+            ],
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function bl1Teams(): array
+    {
+        return [
+            'count' => 1,
+            'filters' => ['season' => '2026'],
+            'competition' => [
+                'id' => 2002,
+                'name' => 'Bundesliga',
+                'code' => 'BL1',
+                'emblem' => 'https://crests.football-data.org/BL1.png',
+            ],
+            'teams' => [
+                [
+                    'id' => 1,
+                    'name' => '1. FC Köln',
+                    'shortName' => '1. FC Köln',
+                    'tla' => 'KOE',
+                    'crest' => 'https://crests.football-data.org/1.png',
+                ],
+            ],
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function saTeams(): array
+    {
+        return [
+            'count' => 1,
+            'filters' => ['season' => '2026'],
+            'competition' => [
+                'id' => 2019,
+                'name' => 'Serie A',
+                'code' => 'SA',
+                'emblem' => 'https://crests.football-data.org/SA.png',
+            ],
+            'teams' => [
+                [
+                    'id' => 98,
+                    'name' => 'AC Milan',
+                    'shortName' => 'Milan',
+                    'tla' => 'MIL',
+                    'crest' => 'https://crests.football-data.org/98.png',
                 ],
             ],
         ];
@@ -253,9 +381,6 @@ final class FootballApiFixtures
         ];
     }
 
-    /**
-     * @return array<string, mixed>
-     */
     /**
      * @return array<string, mixed>
      */

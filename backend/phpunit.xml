@@ -42,7 +42,7 @@
         <env name="FOOTBALL_API_CONNECT_TIMEOUT" value="3"/>
         <env name="FOOTBALL_PAST_DAYS" value="30"/>
         <env name="FOOTBALL_FUTURE_DAYS" value="30"/>
-        <env name="FOOTBALL_SUPPORTED_COMPETITIONS" value="PL,BSA"/>
+        <env name="FOOTBALL_SUPPORTED_COMPETITIONS" value="PL,BSA" force="true"/>
         <env name="FOOTBALL_CACHE_TTL_CHAMPIONSHIPS" value="86400"/>
         <env name="FOOTBALL_CACHE_TTL_TEAMS" value="86400"/>
         <env name="FOOTBALL_CACHE_TTL_CHAMPIONSHIP_MATCHES" value="600"/>

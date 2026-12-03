@@ -2,7 +2,7 @@
 
 $supported = array_values(array_filter(array_map(
     static fn (string $code): string => strtoupper(trim($code)),
-    explode(',', (string) env('FOOTBALL_SUPPORTED_COMPETITIONS', 'PL,BSA')),
+    explode(',', (string) env('FOOTBALL_SUPPORTED_COMPETITIONS', 'BSA,PL,PD,BL1,SA')),
 )));
 
 return [
@@ -19,7 +19,7 @@ return [
 
     'future_days' => (int) env('FOOTBALL_FUTURE_DAYS', 30),
 
-    'supported_competitions' => $supported !== [] ? $supported : ['PL', 'BSA'],
+    'supported_competitions' => $supported !== [] ? $supported : ['BSA', 'PL', 'PD', 'BL1', 'SA'],
 
     'ttl' => [
         'championships' => (int) env('FOOTBALL_CACHE_TTL_CHAMPIONSHIPS', 86400),

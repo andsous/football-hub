@@ -14,6 +14,7 @@ $testingEnv = [
     'DB_DATABASE' => ':memory:',
     'DB_URL' => '',
     'FOOTBALL_API_TOKEN' => 'test-token',
+    'FOOTBALL_SUPPORTED_COMPETITIONS' => 'PL,BSA',
     'MYSQL_TESTING_DATABASE' => 'football_hub_testing',
     'QUEUE_CONNECTION' => 'sync',
     'SESSION_DRIVER' => 'array',

@@ -23,7 +23,7 @@ const emit = defineEmits<{
       Campeonatos
     </p>
     <div v-if="loading" class="space-y-2" aria-busy="true" aria-label="Carregando campeonatos">
-      <div v-for="item in 2" :key="item" class="h-11 animate-pulse rounded-xl bg-white/10" />
+      <div v-for="item in 5" :key="item" class="h-11 animate-pulse rounded-xl bg-white/10" />
     </div>
     <div v-else class="space-y-1" role="listbox" aria-label="Campeonatos disponíveis">
       <button
@@ -43,7 +43,7 @@ const emit = defineEmits<{
       >
         <TeamCrest :src="championship.emblem_url" :alt="championship.name" size="md" />
         <span v-if="!compact" class="min-w-0">
-          <span class="block text-[14px] leading-5 font-semibold text-pretty">
+          <span class="block text-[14px] leading-5 font-semibold text-pretty break-words">
             {{ championship.name }}
           </span>
           <span v-if="championship.country" class="mt-0.5 block text-[12px] text-sidebar-muted">

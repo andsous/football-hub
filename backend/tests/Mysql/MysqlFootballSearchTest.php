@@ -46,3 +46,23 @@ test('mysql team search is case and accent insensitive over the supported catalo
         ->assertJsonCount(1, 'data')
         ->assertJsonPath('data.0.name', 'Arsenal FC');
 });
+
+test('mysql search covers additional configured competitions without depending on the default set', function () {
+    config(['football.supported_competitions' => ['PL', 'PD', 'BL1']]);
+
+    Http::fake([
+        'https://api.football-data.org/v4/competitions/PL/teams' => Http::response(FootballApiFixtures::plTeams(), 200),
+        'https://api.football-data.org/v4/competitions/PD/teams' => Http::response(FootballApiFixtures::pdTeams(), 200),
+        'https://api.football-data.org/v4/competitions/BL1/teams' => Http::response(FootballApiFixtures::bl1Teams(), 200),
+    ]);
+
+    $this->getJson('/api/teams/search?q=koln')
+        ->assertOk()
+        ->assertJsonCount(1, 'data')
+        ->assertJsonPath('data.0.name', '1. FC Köln');
+
+    $this->getJson('/api/teams/search?q=Athletic')
+        ->assertOk()
+        ->assertJsonCount(1, 'data')
+        ->assertJsonPath('data.0.name', 'Athletic Club');
+});
