@@ -24,7 +24,6 @@ auth.json
 # IDEs
 .idea/
 .vscode/
-.cursor/
 .history/
 
 # Sistema operacional
