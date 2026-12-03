@@ -29,4 +29,24 @@ class ResourceSync extends Model
             ],
         );
     }
+
+    public static function championshipsKey(): string
+    {
+        return 'championships';
+    }
+
+    public static function championshipTeamsKey(string $code): string
+    {
+        return 'championship:'.strtoupper($code).':teams';
+    }
+
+    public static function championshipMatchesKey(string $code): string
+    {
+        return 'championship:'.strtoupper($code).':matches';
+    }
+
+    public static function teamMatchesKey(int $externalTeamId): string
+    {
+        return 'team:'.$externalTeamId.':matches';
+    }
 }

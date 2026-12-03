@@ -35,5 +35,12 @@
         <env name="PULSE_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>
+        <env name="FOOTBALL_API_BASE_URL" value="https://api.football-data.org/v4"/>
+        <env name="FOOTBALL_API_TOKEN" value="test-token"/>
+        <env name="FOOTBALL_API_TIMEOUT" value="10"/>
+        <env name="FOOTBALL_API_CONNECT_TIMEOUT" value="3"/>
+        <env name="FOOTBALL_PAST_DAYS" value="30"/>
+        <env name="FOOTBALL_FUTURE_DAYS" value="30"/>
+        <env name="FOOTBALL_SUPPORTED_COMPETITIONS" value="PL,BSA"/>
     </php>
 </phpunit>
