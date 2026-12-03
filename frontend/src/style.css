@@ -1,1 +1,93 @@
 @import 'tailwindcss';
+
+@theme {
+  --color-sidebar: #101c19;
+  --color-sidebar-text: #f8fafc;
+  --color-sidebar-muted: #a8b8b1;
+  --color-sidebar-active: #1d3830;
+  --color-accent: #34d399;
+  --color-deep: #064e3b;
+  --color-primary: #047857;
+  --color-mint: #ecfdf5;
+  --color-canvas: #f6f8fa;
+  --color-surface: #ffffff;
+  --color-ink: #101828;
+  --color-muted: #667085;
+  --color-line: #e4e7ec;
+  --color-stale: #b45309;
+  --color-stale-bg: #fffbeb;
+  --color-danger: #b91c1c;
+  --color-danger-bg: #fef2f2;
+  --font-sans:
+    ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif, 'Apple Color Emoji',
+    'Segoe UI Emoji';
+  --shadow-soft: 0 1px 2px rgb(16 24 40 / 0.06);
+  --shadow-lift: 0 16px 40px rgb(16 24 40 / 0.12);
+  --radius-panel: 1.25rem;
+  --radius-sidebar: 1.5rem;
+}
+
+html,
+body,
+#app {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  overflow-x: hidden;
+  background: var(--color-canvas);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+dialog::backdrop {
+  background: rgb(16 24 40 / 0.4);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.pitch-lines {
+  background-color: var(--color-deep);
+  background-image:
+    linear-gradient(rgb(255 255 255 / 0.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(255 255 255 / 0.07) 1px, transparent 1px),
+    radial-gradient(
+      circle at 78% 50%,
+      transparent 18%,
+      rgb(255 255 255 / 0.12) 18.4%,
+      rgb(255 255 255 / 0.12) 19.6%,
+      transparent 20%
+    ),
+    linear-gradient(
+      90deg,
+      transparent 77.8%,
+      rgb(255 255 255 / 0.14) 77.8%,
+      rgb(255 255 255 / 0.14) 78.4%,
+      transparent 78.4%
+    );
+  background-size:
+    40px 40px,
+    40px 40px,
+    100% 100%,
+    100% 100%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
