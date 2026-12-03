@@ -1,14 +1,5 @@
 .git
 .git/**
-.ai
-.ai/**
-.cursor
-.cursor/**
-AGENTS.md
-**/AGENTS.md
-**/CLAUDE.md
-**/GEMINI.md
-Desafio_Tecnico_DataBite.pdf
 **/.env
 **/.env.*
 !**/.env.example
