@@ -9,6 +9,9 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 test('domain tables exist with unique external identifiers on mysql', function () {
+    expect(config('database.default'))->toBe('mysql_testing')
+        ->and(config('database.connections.mysql_testing.database'))->toBe('football_hub_testing');
+
     expect(Schema::hasTable('championships'))->toBeTrue()
         ->and(Schema::hasTable('teams'))->toBeTrue()
         ->and(Schema::hasTable('matches'))->toBeTrue()
