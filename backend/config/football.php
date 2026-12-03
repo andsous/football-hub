@@ -21,4 +21,20 @@ return [
 
     'supported_competitions' => $supported !== [] ? $supported : ['PL', 'BSA'],
 
+    'ttl' => [
+        'championships' => (int) env('FOOTBALL_CACHE_TTL_CHAMPIONSHIPS', 86400),
+        'teams' => (int) env('FOOTBALL_CACHE_TTL_TEAMS', 86400),
+        'championship_matches' => (int) env('FOOTBALL_CACHE_TTL_CHAMPIONSHIP_MATCHES', 600),
+        'team_matches' => (int) env('FOOTBALL_CACHE_TTL_TEAM_MATCHES', 600),
+    ],
+
+    'rate_limit' => [
+        'max_attempts' => (int) env('FOOTBALL_API_RATE_LIMIT', 10),
+        'decay_seconds' => (int) env('FOOTBALL_API_RATE_DECAY', 60),
+    ],
+
+    'lock_seconds' => (int) env('FOOTBALL_SYNC_LOCK_SECONDS', 30),
+
+    'lock_wait_seconds' => (int) env('FOOTBALL_SYNC_LOCK_WAIT_SECONDS', 1),
+
 ];

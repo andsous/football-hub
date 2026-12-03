@@ -4,15 +4,20 @@ use App\Exceptions\FootballApiHttpException;
 use App\Exceptions\FootballApiInvalidResponseException;
 use App\Exceptions\FootballApiMissingCredentialException;
 use App\Exceptions\FootballApiTransportException;
+use App\Integrations\Football\FootballApiQuota;
 use App\Integrations\Football\FootballDataClient;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\RateLimiter;
 use Tests\Fixtures\FootballApiFixtures;
 
 beforeEach(function () {
     Http::preventStrayRequests();
+    Cache::flush();
+    RateLimiter::clear(FootballApiQuota::ATTEMPTS_KEY);
     config([
         'football.token' => 'test-token',
         'football.base_url' => 'https://api.football-data.org/v4',

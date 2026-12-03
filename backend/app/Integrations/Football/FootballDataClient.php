@@ -14,6 +14,10 @@ use Illuminate\Support\Facades\Http;
 
 class FootballDataClient
 {
+    public function __construct(
+        private readonly FootballApiQuota $quota,
+    ) {}
+
     public function competitions(): FootballApiResult
     {
         return $this->get('competitions', [], 'competitions');
@@ -46,6 +50,7 @@ class FootballDataClient
     private function get(string $path, array $query, string $collectionKey): FootballApiResult
     {
         $this->assertCredential();
+        $this->quota->assertCanRequest();
 
         try {
             $response = $this->request()->get($path, $query);
@@ -58,6 +63,12 @@ class FootballDataClient
 
         $available = $this->headerInt($response, 'X-Requests-Available-Minute');
         $reset = $this->headerInt($response, 'X-RequestCounter-Reset');
+
+        if ($response->status() === 429) {
+            $this->quota->activateProviderCooldown($reset, $response->header('Retry-After'));
+        } elseif ($available === 0 && $reset !== null && $reset > 0) {
+            $this->quota->activateProviderCooldown($reset);
+        }
 
         if ($response->failed()) {
             throw new FootballApiHttpException(

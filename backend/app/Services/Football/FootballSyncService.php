@@ -32,7 +32,7 @@ class FootballSyncService
 
             $normalized = $this->normalizer->championship($raw);
             if ($normalized === null) {
-                continue;
+                throw new FootballApiInvalidResponseException('Competition item is missing required identifiers.');
             }
 
             if (! $this->isSupportedCode($normalized['code'])) {
@@ -47,7 +47,11 @@ class FootballSyncService
                 $this->persistChampionship($row);
             }
 
-            ResourceSync::markSuccessful(ResourceSync::championshipsKey(), count($rows));
+            ResourceSync::markSuccessful(
+                ResourceSync::championshipsKey(),
+                count($rows),
+                syncedIds: array_column($rows, 'external_id'),
+            );
 
             return count($rows);
         });
@@ -77,7 +81,7 @@ class FootballSyncService
 
             $normalized = $this->normalizer->team($raw);
             if ($normalized === null) {
-                continue;
+                throw new FootballApiInvalidResponseException('Team item is missing required identifiers.');
             }
 
             $rows[] = $normalized;
@@ -88,7 +92,11 @@ class FootballSyncService
                 $this->persistTeam($row);
             }
 
-            ResourceSync::markSuccessful(ResourceSync::championshipTeamsKey($code), count($rows));
+            ResourceSync::markSuccessful(
+                ResourceSync::championshipTeamsKey($code),
+                count($rows),
+                syncedIds: array_column($rows, 'external_id'),
+            );
 
             return count($rows);
         });
@@ -114,6 +122,8 @@ class FootballSyncService
             $result->body['matches'],
             ResourceSync::championshipMatchesKey($code),
             $code,
+            $from,
+            $to,
         );
     }
 
@@ -126,6 +136,8 @@ class FootballSyncService
             $result->body['matches'],
             ResourceSync::teamMatchesKey($externalTeamId),
             null,
+            $from,
+            $to,
         );
     }
 
@@ -135,8 +147,13 @@ class FootballSyncService
      *
      * @param  list<mixed>  $rawMatches
      */
-    private function persistMatches(array $rawMatches, string $syncKey, ?string $contextCode): int
-    {
+    private function persistMatches(
+        array $rawMatches,
+        string $syncKey,
+        ?string $contextCode,
+        Carbon $windowFrom,
+        Carbon $windowTo,
+    ): int {
         $normalized = [];
         foreach ($rawMatches as $raw) {
             if (! is_array($raw)) {
@@ -145,7 +162,7 @@ class FootballSyncService
 
             $item = $this->normalizer->match($raw);
             if ($item === null) {
-                continue;
+                throw new FootballApiInvalidResponseException('Match item is missing required identifiers.');
             }
 
             if ($contextCode !== null) {
@@ -157,8 +174,12 @@ class FootballSyncService
             $normalized[] = $item;
         }
 
-        return DB::transaction(function () use ($normalized, $syncKey, $contextCode) {
+        $syncedAt = now('UTC');
+
+        return DB::transaction(function () use ($normalized, $syncKey, $contextCode, $windowFrom, $windowTo, $syncedAt) {
             $count = 0;
+
+            $ids = [];
 
             foreach ($normalized as $item) {
                 $championship = $this->resolveChampionship($item, $contextCode);
@@ -169,11 +190,12 @@ class FootballSyncService
                 $home = $this->persistTeam($item['home_team']);
                 $away = $this->persistTeam($item['away_team']);
 
-                $this->persistMatch($item, $championship, $home, $away);
+                $this->persistMatch($item, $championship, $home, $away, $syncedAt);
+                $ids[] = $item['external_id'];
                 $count++;
             }
 
-            ResourceSync::markSuccessful($syncKey, $count);
+            ResourceSync::markSuccessful($syncKey, $count, $syncedAt, $windowFrom, $windowTo, $ids);
 
             return $count;
         });
@@ -245,8 +267,13 @@ class FootballSyncService
     /**
      * @param  array<string, mixed>  $item
      */
-    private function persistMatch(array $item, Championship $championship, Team $home, Team $away): FootballMatch
-    {
+    private function persistMatch(
+        array $item,
+        Championship $championship,
+        Team $home,
+        Team $away,
+        Carbon $syncedAt,
+    ): FootballMatch {
         $attributes = [
             'championship_id' => $championship->id,
             'home_team_id' => $home->id,
@@ -255,7 +282,7 @@ class FootballSyncService
             'status' => $item['status'],
             'home_score' => $item['home_score'],
             'away_score' => $item['away_score'],
-            'synced_at' => now('UTC'),
+            'synced_at' => $syncedAt,
         ];
 
         if ($item['venue_present'] === true) {

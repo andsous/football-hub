@@ -42,5 +42,11 @@
         <env name="FOOTBALL_PAST_DAYS" value="30"/>
         <env name="FOOTBALL_FUTURE_DAYS" value="30"/>
         <env name="FOOTBALL_SUPPORTED_COMPETITIONS" value="PL,BSA"/>
+        <env name="FOOTBALL_CACHE_TTL_CHAMPIONSHIPS" value="86400"/>
+        <env name="FOOTBALL_CACHE_TTL_TEAMS" value="86400"/>
+        <env name="FOOTBALL_CACHE_TTL_CHAMPIONSHIP_MATCHES" value="600"/>
+        <env name="FOOTBALL_CACHE_TTL_TEAM_MATCHES" value="600"/>
+        <env name="FOOTBALL_API_RATE_LIMIT" value="10"/>
+        <env name="FOOTBALL_API_RATE_DECAY" value="60"/>
     </php>
 </phpunit>

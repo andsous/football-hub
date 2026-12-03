@@ -2,6 +2,7 @@
 
 use App\Exceptions\FootballApiHttpException;
 use App\Exceptions\FootballApiInvalidResponseException;
+use App\Integrations\Football\FootballApiQuota;
 use App\Models\Championship;
 use App\Models\FootballMatch;
 use App\Models\ResourceSync;
@@ -9,13 +10,17 @@ use App\Models\Team;
 use App\Services\Football\FootballSyncService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\RateLimiter;
 use Tests\Fixtures\FootballApiFixtures;
 
 uses(RefreshDatabase::class);
 
 beforeEach(function () {
     Http::preventStrayRequests();
+    Cache::flush();
+    RateLimiter::clear(FootballApiQuota::ATTEMPTS_KEY);
     config([
         'football.token' => 'test-token',
         'football.base_url' => 'https://api.football-data.org/v4',
@@ -217,4 +222,19 @@ test('it refuses to request catalogs outside the configured coverage', function 
         ->toThrow(InvalidArgumentException::class);
 
     Http::assertNothingSent();
+});
+
+test('it rejects a partially invalid match collection without recording success', function () {
+    $payload = FootballApiFixtures::plMatches();
+    $payload['matches'][] = ['id' => null, 'status' => 'FINISHED', 'utcDate' => '2026-11-08T20:00:00Z'];
+
+    Http::fake([
+        'https://api.football-data.org/v4/competitions/PL/matches*' => Http::response($payload, 200),
+    ]);
+
+    expect(fn () => app(FootballSyncService::class)->syncCompetitionMatches('PL'))
+        ->toThrow(FootballApiInvalidResponseException::class);
+
+    expect(FootballMatch::query()->count())->toBe(0)
+        ->and(ResourceSync::query()->where('resource_key', 'championship:PL:matches')->exists())->toBeFalse();
 });
