@@ -37,4 +37,9 @@ return [
 
     'lock_wait_seconds' => (int) env('FOOTBALL_SYNC_LOCK_WAIT_SECONDS', 1),
 
+    'search' => [
+        'query_max_length' => (int) env('FOOTBALL_SEARCH_QUERY_MAX_LENGTH', 64),
+        'limit' => (int) env('FOOTBALL_SEARCH_LIMIT', 20),
+    ],
+
 ];

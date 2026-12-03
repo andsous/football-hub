@@ -256,6 +256,59 @@ final class FootballApiFixtures
     /**
      * @return array<string, mixed>
      */
+    /**
+     * @return array<string, mixed>
+     */
+    public static function inPlayMatch(): array
+    {
+        return [
+            'id' => 560801,
+            'utcDate' => '2026-12-03T16:00:00Z',
+            'status' => 'IN_PLAY',
+            'competition' => [
+                'id' => 2021,
+                'name' => 'Premier League',
+                'code' => 'PL',
+                'area' => ['name' => 'England'],
+            ],
+            'homeTeam' => self::arsenal(),
+            'awayTeam' => self::liverpool(),
+            'score' => [
+                'winner' => null,
+                'duration' => 'REGULAR',
+                'fullTime' => ['home' => 1, 'away' => 0],
+            ],
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function postponedMatch(): array
+    {
+        return [
+            'id' => 560802,
+            'utcDate' => '2026-12-10T20:00:00Z',
+            'status' => 'POSTPONED',
+            'competition' => [
+                'id' => 2021,
+                'name' => 'Premier League',
+                'code' => 'PL',
+                'area' => ['name' => 'England'],
+            ],
+            'homeTeam' => self::liverpool(),
+            'awayTeam' => self::arsenal(),
+            'score' => [
+                'winner' => null,
+                'duration' => 'REGULAR',
+                'fullTime' => ['home' => null, 'away' => null],
+            ],
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
     public static function championsLeagueMatch(): array
     {
         return [

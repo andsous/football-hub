@@ -31,11 +31,28 @@ final class FootballSnapshot
             'meta' => [
                 'stale' => $this->stale,
                 'source' => $this->source->value,
-                'last_synced_at' => $this->lastSyncedAt?->clone()->utc()->toIso8601String(),
+                'last_synced_at' => $this->utcTimestamp($this->lastSyncedAt),
                 'window_from' => $this->windowFrom?->toDateString(),
                 'window_to' => $this->windowTo?->toDateString(),
                 'complete' => $this->complete,
             ],
         ];
+    }
+
+    /**
+     * @return array{stale: bool, source: string, last_synced_at: ?string, window_from: ?string, window_to: ?string, complete: bool}
+     */
+    public function meta(): array
+    {
+        return $this->toArray()['meta'];
+    }
+
+    private function utcTimestamp(?Carbon $value): ?string
+    {
+        if ($value === null) {
+            return null;
+        }
+
+        return $value->clone()->utc()->format('Y-m-d\TH:i:s\Z');
     }
 }

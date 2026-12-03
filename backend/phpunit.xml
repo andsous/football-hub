@@ -48,5 +48,7 @@
         <env name="FOOTBALL_CACHE_TTL_TEAM_MATCHES" value="600"/>
         <env name="FOOTBALL_API_RATE_LIMIT" value="10"/>
         <env name="FOOTBALL_API_RATE_DECAY" value="60"/>
+        <env name="FOOTBALL_SEARCH_QUERY_MAX_LENGTH" value="64"/>
+        <env name="FOOTBALL_SEARCH_LIMIT" value="20"/>
     </php>
 </phpunit>

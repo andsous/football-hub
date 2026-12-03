@@ -88,6 +88,33 @@ class FootballQueryService
         );
     }
 
+    public function searchTeams(string $query): FootballSnapshot
+    {
+        $catalog = $this->teamCatalog();
+        $ids = $catalog->data->pluck('id');
+        $escaped = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $query);
+        $pattern = '%'.$escaped.'%';
+
+        $teams = Team::query()
+            ->whereIn('id', $ids)
+            ->where(function ($builder) use ($pattern): void {
+                $builder->whereRaw('name LIKE ? ESCAPE ?', [$pattern, '\\'])
+                    ->orWhereRaw('short_name LIKE ? ESCAPE ?', [$pattern, '\\']);
+            })
+            ->orderBy('name')
+            ->orderBy('id')
+            ->limit((int) config('football.search.limit'))
+            ->get();
+
+        return new FootballSnapshot(
+            $teams,
+            $catalog->stale,
+            $catalog->source,
+            $catalog->lastSyncedAt,
+            complete: $catalog->complete,
+        );
+    }
+
     /**
      * Shared source for upcoming fixtures and recent results of a championship.
      */
@@ -99,7 +126,12 @@ class FootballQueryService
             ResourceSync::championshipMatchesKey($code),
             (int) config('football.ttl.championship_matches'),
             fn () => $this->sync->syncCompetitionMatches($code),
-            fn () => $this->modelsByExternalIds(FootballMatch::class, ResourceSync::championshipMatchesKey($code), 'scheduled_at'),
+            fn () => $this->modelsByExternalIds(
+                FootballMatch::class,
+                ResourceSync::championshipMatchesKey($code),
+                'scheduled_at',
+                ['championship', 'homeTeam', 'awayTeam'],
+            ),
         );
     }
 
@@ -109,7 +141,12 @@ class FootballQueryService
             ResourceSync::teamMatchesKey($externalTeamId),
             (int) config('football.ttl.team_matches'),
             fn () => $this->sync->syncTeamMatches($externalTeamId),
-            fn () => $this->modelsByExternalIds(FootballMatch::class, ResourceSync::teamMatchesKey($externalTeamId), 'scheduled_at'),
+            fn () => $this->modelsByExternalIds(
+                FootballMatch::class,
+                ResourceSync::teamMatchesKey($externalTeamId),
+                'scheduled_at',
+                ['championship', 'homeTeam', 'awayTeam'],
+            ),
         );
     }
 
@@ -218,9 +255,10 @@ class FootballQueryService
 
     /**
      * @param  class-string  $model
+     * @param  list<string>  $with
      * @return Collection<int, mixed>
      */
-    private function modelsByExternalIds(string $model, string $resourceKey, string $orderBy): Collection
+    private function modelsByExternalIds(string $model, string $resourceKey, string $orderBy, array $with = []): Collection
     {
         $sync = ResourceSync::findByKey($resourceKey);
         $ids = $sync?->synced_ids ?? [];
@@ -229,9 +267,14 @@ class FootballQueryService
             return collect();
         }
 
-        return $model::query()
+        $query = $model::query()
             ->whereIn('external_id', $ids)
-            ->orderBy($orderBy)
-            ->get();
+            ->orderBy($orderBy);
+
+        if ($with !== []) {
+            $query->with($with);
+        }
+
+        return $query->get();
     }
 }
