@@ -1,0 +1,37 @@
+# Variaveis de ambiente e credenciais
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+auth.json
+
+# PHP e Composer
+**/vendor/
+**/.phpunit.cache/
+**/.phpunit.result.cache
+**/.phpstan.cache/
+
+# Node.js
+**/node_modules/
+**/dist/
+**/coverage/
+**/*.tsbuildinfo
+
+# Logs
+*.log
+
+# IDEs
+.idea/
+.vscode/
+.cursor/
+.history/
+
+# Sistema operacional
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Arquivos temporarios
+*.tmp
+*.bak
